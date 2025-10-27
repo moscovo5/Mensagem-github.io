@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat Público Persistente</title>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #e5ddd5;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #chat-container {
+      width: 380px;
+      height: 600px;
+      background-color: #fff;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    #header {
+      background-color: #075E54;
+      color: white;
+      text-align: center;
+      padding: 12px;
+      font-weight: bold;
+    }
+    #messages {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      background: #ece5dd;
+      display: flex;
+      flex-direction: column;
+    }
+    .msg {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      max-width: 75%;
+      animation: pop 0.2s ease;
+      word-wrap: break-word;
+    }
+    .msg.you { background: #DCF8C6; align-self: flex-end; }
+    .msg.other { background: white; align-self: flex-start; }
+    #input-area {
+      display: flex;
+      padding: 10px;
+      background: #f0f0f0;
+    }
+    #msg {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 20px;
+      outline: none;
+    }
+    button {
+      background: #075E54;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      margin-left: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    @keyframes pop {
+      from { transform: scale(0.9); opacity: 0.5; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="chat-container">
+    <div id="header">💬 Chat Público</div>
+    <div id="messages"></div>
+    <div id="input-area">
+      <input id="msg" placeholder="Escreve uma mensagem..." autocomplete="off">
+      <button onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+
+  <script>
+    const socket = io("http://localhost:3000"); // Conecta ao servidor
+    const messages = document.getElementById('messages');
+    const input = document.getElementById('msg');
+
+    // Carrega mensagens salvas
+    const saved = JSON.parse(localStorage.getItem('mensagens') || "[]");
+    saved.forEach(m => addMsg(m.text, m.type, false));
+
+    socket.on('mensagem', msg => {
+      addMsg(msg, 'other', true);
+    });
+
+    function sendMsg() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMsg(text, 'you', true);
+      socket.emit('mensagem', text);
+      input.value = '';
+    }
+
+    function addMsg(text, type, save) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+
+      if (save) {
+        const current = JSON.parse(localStorage.getItem('mensagens') || "[]");
+        current.push({ text, type });
+        localStorage.setItem('mensagens', JSON.stringify(current));
+      }
+    }
+
+    input.addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMsg();
+    });
+  </script>
+</body>
+</html>
